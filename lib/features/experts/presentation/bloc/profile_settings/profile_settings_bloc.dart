@@ -28,6 +28,7 @@ class ProfileSettingsBloc
     on<UpdateHh>(_onUpdateHh);
     on<UpdateAge>(_onUpdateAge);
     on<UpdateEducation>(_onUpdateEducation);
+    on<UpdateEducationItems>(_onUpdateEducationItems);
     on<UpdateOldPassword>(_onUpdateOldPassword);
     on<UpdateNewPassword>(_onUpdateNewPassword);
     on<UpdateRepeatPassword>(_onUpdateRepeatPassword);
@@ -61,6 +62,7 @@ class ProfileSettingsBloc
         hh: event.expert.hhUrl ?? '',
         age: event.expert.age?.toString() ?? '',
         education: event.expert.education,
+        educationItems: event.expert.educationItems,
       ),
     );
   }
@@ -207,6 +209,13 @@ class ProfileSettingsBloc
     emit(state.copyWith(education: event.education));
   }
 
+  void _onUpdateEducationItems(
+    UpdateEducationItems event,
+    Emitter<ProfileSettingsState> emit,
+  ) {
+    emit(state.copyWith(educationItems: event.items));
+  }
+
   void _onUpdateOldPassword(
     UpdateOldPassword event,
     Emitter<ProfileSettingsState> emit,
@@ -276,48 +285,66 @@ class ProfileSettingsBloc
       }
 
       final educationList = <Map<String, dynamic>>[];
-      final rawEducation = state.education.trim();
-      if (rawEducation.isNotEmpty) {
-        final parts = rawEducation
-            .split('•')
-            .map((e) => e.trim())
-            .where((e) => e.isNotEmpty)
-            .toList();
-        String? institution;
-        String? faculty;
-        String? specialization;
-        int? yearEnd;
-        if (parts.isNotEmpty) {
-          institution = parts[0];
-        }
-        if (parts.length > 1) {
-          faculty = parts[1];
-        }
-        if (parts.length > 2) {
-          specialization = parts[2];
-        }
-        if (parts.length > 3) {
-          final yearDigits =
-              RegExp(r'\d+').firstMatch(parts[3])?.group(0) ?? '';
-          if (yearDigits.isNotEmpty) {
-            yearEnd = int.tryParse(yearDigits);
+      if (state.educationItems.isNotEmpty) {
+        for (final item in state.educationItems) {
+          final m = <String, dynamic>{
+            'education_type': item.educationType.trim(),
+            'specialized_education': item.specializedEducation,
+            'educational_institution': item.educationalInstitution.trim(),
+            'diploma_number': item.diplomaNumber,
+            'id': item.id,
+          };
+          m.removeWhere(
+            (k, v) => v == null || (v is String && v.trim().isEmpty),
+          );
+          if (m.isNotEmpty) {
+            educationList.add(m);
           }
         }
-        final education = <String, dynamic>{};
-        if (institution != null && institution.isNotEmpty) {
-          education['institution'] = institution;
-        }
-        if (faculty != null && faculty.isNotEmpty) {
-          education['faculty'] = faculty;
-        }
-        if (specialization != null && specialization.isNotEmpty) {
-          education['specialization'] = specialization;
-        }
-        if (yearEnd != null) {
-          education['year_end'] = yearEnd;
-        }
-        if (education.isNotEmpty) {
-          educationList.add(education);
+      } else {
+        final rawEducation = state.education.trim();
+        if (rawEducation.isNotEmpty) {
+          final parts = rawEducation
+              .split('•')
+              .map((e) => e.trim())
+              .where((e) => e.isNotEmpty)
+              .toList();
+          String? institution;
+          String? faculty;
+          String? specialization;
+          int? yearEnd;
+          if (parts.isNotEmpty) {
+            institution = parts[0];
+          }
+          if (parts.length > 1) {
+            faculty = parts[1];
+          }
+          if (parts.length > 2) {
+            specialization = parts[2];
+          }
+          if (parts.length > 3) {
+            final yearDigits =
+                RegExp(r'\d+').firstMatch(parts[3])?.group(0) ?? '';
+            if (yearDigits.isNotEmpty) {
+              yearEnd = int.tryParse(yearDigits);
+            }
+          }
+          final education = <String, dynamic>{};
+          if (institution != null && institution.isNotEmpty) {
+            education['institution'] = institution;
+          }
+          if (faculty != null && faculty.isNotEmpty) {
+            education['faculty'] = faculty;
+          }
+          if (specialization != null && specialization.isNotEmpty) {
+            education['specialization'] = specialization;
+          }
+          if (yearEnd != null) {
+            education['year_end'] = yearEnd;
+          }
+          if (education.isNotEmpty) {
+            educationList.add(education);
+          }
         }
       }
 

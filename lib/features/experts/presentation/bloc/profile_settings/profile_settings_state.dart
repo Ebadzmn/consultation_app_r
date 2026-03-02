@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import '../../../../auth/domain/entities/category_entity.dart';
+import '../../../domain/entities/expert_profile.dart';
 
 enum ProfileSettingsStatus { initial, loading, success, error }
 
@@ -18,6 +19,7 @@ class ProfileSettingsState extends Equatable {
   final String hh;
   final String age;
   final String education;
+  final List<ExpertEducation> educationItems;
   final String oldPassword;
   final String newPassword;
   final String repeatPassword;
@@ -38,6 +40,7 @@ class ProfileSettingsState extends Equatable {
     this.hh = '',
     this.age = '',
     this.education = '',
+    this.educationItems = const [],
     this.oldPassword = '',
     this.newPassword = '',
     this.repeatPassword = '',
@@ -59,6 +62,7 @@ class ProfileSettingsState extends Equatable {
     String? hh,
     String? age,
     String? education,
+    List<ExpertEducation>? educationItems,
     String? oldPassword,
     String? newPassword,
     String? repeatPassword,
@@ -79,6 +83,7 @@ class ProfileSettingsState extends Equatable {
       hh: hh ?? this.hh,
       age: age ?? this.age,
       education: education ?? this.education,
+      educationItems: educationItems ?? this.educationItems,
       oldPassword: oldPassword ?? this.oldPassword,
       newPassword: newPassword ?? this.newPassword,
       repeatPassword: repeatPassword ?? this.repeatPassword,
@@ -102,6 +107,7 @@ class ProfileSettingsState extends Equatable {
     hh,
     age,
     education,
+    educationItems,
     oldPassword,
     newPassword,
     repeatPassword,

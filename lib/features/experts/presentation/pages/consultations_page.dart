@@ -56,6 +56,8 @@ class ConsultationsPage extends StatelessWidget {
                 59,
               ),
             ),
+          )..add(
+            ConsultationsDateSelected(DateTime.now()),
           ),
       child: const _ConsultationsContent(),
     );

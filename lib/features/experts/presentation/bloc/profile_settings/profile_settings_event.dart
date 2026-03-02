@@ -93,6 +93,15 @@ class UpdateEducation extends ProfileSettingsEvent {
   List<Object?> get props => [education];
 }
 
+class UpdateEducationItems extends ProfileSettingsEvent {
+  final List<ExpertEducation> items;
+
+  const UpdateEducationItems(this.items);
+
+  @override
+  List<Object?> get props => [items];
+}
+
 class UpdatePhoto extends ProfileSettingsEvent {
   final String filePath;
 

@@ -27,11 +27,6 @@ class _ProfileSettingsViewState extends State<ProfileSettingsView> {
   late TextEditingController _linkedinController;
   late TextEditingController _hhController;
   late TextEditingController _ageController;
-  late TextEditingController _educationController;
-  late TextEditingController _educationInstitutionController;
-  late TextEditingController _educationFacultyController;
-  late TextEditingController _educationSpecializationController;
-  late TextEditingController _educationYearController;
   late TextEditingController _oldPasswordController;
   late TextEditingController _newPasswordController;
   late TextEditingController _repeatPasswordController;
@@ -55,12 +50,6 @@ class _ProfileSettingsViewState extends State<ProfileSettingsView> {
     );
     _hhController = TextEditingController(text: widget.expert.hhUrl);
     _ageController = TextEditingController(text: widget.expert.age?.toString());
-    _educationController = TextEditingController(text: widget.expert.education);
-    _educationInstitutionController =
-        TextEditingController(text: widget.expert.education);
-    _educationFacultyController = TextEditingController();
-    _educationSpecializationController = TextEditingController();
-    _educationYearController = TextEditingController();
     _oldPasswordController = TextEditingController();
     _newPasswordController = TextEditingController();
     _repeatPasswordController = TextEditingController();
@@ -76,11 +65,6 @@ class _ProfileSettingsViewState extends State<ProfileSettingsView> {
     _linkedinController.dispose();
     _hhController.dispose();
     _ageController.dispose();
-    _educationController.dispose();
-    _educationInstitutionController.dispose();
-    _educationFacultyController.dispose();
-    _educationSpecializationController.dispose();
-    _educationYearController.dispose();
     _oldPasswordController.dispose();
     _newPasswordController.dispose();
     _repeatPasswordController.dispose();
@@ -109,16 +93,6 @@ class _ProfileSettingsViewState extends State<ProfileSettingsView> {
           _linkedinController.text = state.linkedin;
           _hhController.text = state.hh;
           _ageController.text = state.age;
-          _educationController.text = state.education;
-          final parts = state.education.split('•').map((e) => e.trim()).toList();
-          _educationInstitutionController.text =
-              parts.isNotEmpty ? parts[0] : '';
-          _educationFacultyController.text =
-              parts.length > 1 ? parts[1] : '';
-          _educationSpecializationController.text =
-              parts.length > 2 ? parts[2] : '';
-          _educationYearController.text =
-              parts.length > 3 ? parts[3] : '';
         }
       },
       child: SingleChildScrollView(
@@ -366,28 +340,70 @@ class _ProfileSettingsViewState extends State<ProfileSettingsView> {
             // Education
             _buildLabel('Education'), // Replace with l10n later
             const SizedBox(height: 8),
-            _buildLabel('Institution'),
-            _buildTextField(
-              controller: _educationInstitutionController,
-              onChanged: (_) => _updateEducationFromFields(),
-            ),
-            const SizedBox(height: 12),
-            _buildLabel('Faculty'),
-            _buildTextField(
-              controller: _educationFacultyController,
-              onChanged: (_) => _updateEducationFromFields(),
-            ),
-            const SizedBox(height: 12),
-            _buildLabel('Specialization'),
-            _buildTextField(
-              controller: _educationSpecializationController,
-              onChanged: (_) => _updateEducationFromFields(),
-            ),
-            const SizedBox(height: 12),
-            _buildLabel('Year completed'),
-            _buildTextField(
-              controller: _educationYearController,
-              onChanged: (_) => _updateEducationFromFields(),
+            BlocBuilder<ProfileSettingsBloc, ProfileSettingsState>(
+              buildWhen: (previous, current) =>
+                  previous.educationItems != current.educationItems,
+              builder: (context, state) {
+                final items = state.educationItems;
+                final bloc = context.read<ProfileSettingsBloc>();
+
+                void updateAt(int index, ExpertEducation updated) {
+                  final next = List<ExpertEducation>.from(items);
+                  next[index] = updated;
+                  bloc.add(UpdateEducationItems(next));
+                }
+
+                void removeAt(int index) {
+                  final next = List<ExpertEducation>.from(items)..removeAt(index);
+                  bloc.add(UpdateEducationItems(next));
+                }
+
+                void addNew() {
+                  final next = List<ExpertEducation>.from(items)
+                    ..add(
+                      const ExpertEducation(
+                        educationType: 'primary',
+                        specializedEducation: false,
+                        educationalInstitution: '',
+                      ),
+                    );
+                  bloc.add(UpdateEducationItems(next));
+                }
+
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ...List.generate(items.length, (index) {
+                      final item = items[index];
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: _EducationItemEditor(
+                          item: item,
+                          onChanged: (updated) => updateAt(index, updated),
+                          onDelete: () => removeAt(index),
+                        ),
+                      );
+                    }),
+                    GestureDetector(
+                      onTap: addNew,
+                      child: Row(
+                        children: const [
+                          Icon(Icons.add, color: Color(0xFF66BB6A), size: 20),
+                          SizedBox(width: 8),
+                          Text(
+                            'Add education',
+                            style: TextStyle(
+                              color: Color(0xFF66BB6A),
+                              fontSize: 16,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
             const SizedBox(height: 24),
 
@@ -826,29 +842,6 @@ class _ProfileSettingsViewState extends State<ProfileSettingsView> {
     );
   }
 
-  void _updateEducationFromFields() {
-    final institution = _educationInstitutionController.text.trim();
-    final faculty = _educationFacultyController.text.trim();
-    final specialization = _educationSpecializationController.text.trim();
-    final year = _educationYearController.text.trim();
-    final parts = <String>[];
-    if (institution.isNotEmpty) {
-      parts.add(institution);
-    }
-    if (faculty.isNotEmpty) {
-      parts.add(faculty);
-    }
-    if (specialization.isNotEmpty) {
-      parts.add(specialization);
-    }
-    if (year.isNotEmpty) {
-      parts.add(year);
-    }
-    final combined = parts.join(' • ');
-    _educationController.text = combined;
-    context.read<ProfileSettingsBloc>().add(UpdateEducation(combined));
-  }
-
   Widget _buildTextField({
     required TextEditingController controller,
     required Function(String) onChanged,
@@ -873,6 +866,208 @@ class _ProfileSettingsViewState extends State<ProfileSettingsView> {
           borderSide: BorderSide(color: Colors.grey[300]!),
           borderRadius: BorderRadius.circular(4),
         ),
+      ),
+    );
+  }
+}
+
+class _EducationItemEditor extends StatefulWidget {
+  final ExpertEducation item;
+  final ValueChanged<ExpertEducation> onChanged;
+  final VoidCallback onDelete;
+
+  const _EducationItemEditor({
+    required this.item,
+    required this.onChanged,
+    required this.onDelete,
+  });
+
+  @override
+  State<_EducationItemEditor> createState() => _EducationItemEditorState();
+}
+
+class _EducationItemEditorState extends State<_EducationItemEditor> {
+  late TextEditingController _educationTypeController;
+  late TextEditingController _institutionController;
+  late TextEditingController _diplomaController;
+  late bool _specialized;
+
+  @override
+  void initState() {
+    super.initState();
+    _educationTypeController =
+        TextEditingController(text: widget.item.educationType);
+    _institutionController =
+        TextEditingController(text: widget.item.educationalInstitution);
+    _diplomaController = TextEditingController(
+      text: widget.item.diplomaNumber?.toString() ?? '',
+    );
+    _specialized = widget.item.specializedEducation;
+  }
+
+  @override
+  void didUpdateWidget(covariant _EducationItemEditor oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.item.educationType != widget.item.educationType) {
+      _educationTypeController.text = widget.item.educationType;
+    }
+    if (oldWidget.item.educationalInstitution !=
+        widget.item.educationalInstitution) {
+      _institutionController.text = widget.item.educationalInstitution;
+    }
+    final newDiploma = widget.item.diplomaNumber?.toString() ?? '';
+    final oldDiploma = oldWidget.item.diplomaNumber?.toString() ?? '';
+    if (oldDiploma != newDiploma) {
+      _diplomaController.text = newDiploma;
+    }
+    if (oldWidget.item.specializedEducation != widget.item.specializedEducation) {
+      _specialized = widget.item.specializedEducation;
+    }
+  }
+
+  @override
+  void dispose() {
+    _educationTypeController.dispose();
+    _institutionController.dispose();
+    _diplomaController.dispose();
+    super.dispose();
+  }
+
+  InputDecoration _decoration() {
+    return InputDecoration(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      border: OutlineInputBorder(
+        borderSide: BorderSide(color: Colors.grey[300]!),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderSide: BorderSide(color: Colors.grey[300]!),
+        borderRadius: BorderRadius.circular(4),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        border: Border.all(color: const Color(0xFFEEEEEE)),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Education item',
+                  style: TextStyle(
+                    color: Color(0xFF33354E),
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              IconButton(
+                onPressed: widget.onDelete,
+                icon: const Icon(
+                  Icons.delete_outline,
+                  color: Color(0xFFB0BEC5),
+                  size: 20,
+                ),
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          const Text(
+            'Education type',
+            style: TextStyle(
+              color: Color(0xFF33354E),
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(height: 6),
+          TextField(
+            controller: _educationTypeController,
+            decoration: _decoration(),
+            onChanged: (value) {
+              widget.onChanged(widget.item.copyWith(educationType: value));
+            },
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Checkbox(
+                value: _specialized,
+                activeColor: const Color(0xFF33354E),
+                onChanged: (value) {
+                  final next = value ?? false;
+                  setState(() {
+                    _specialized = next;
+                  });
+                  widget.onChanged(
+                    widget.item.copyWith(specializedEducation: next),
+                  );
+                },
+              ),
+              const Expanded(
+                child: Text(
+                  'Specialized education',
+                  style: TextStyle(
+                    color: Color(0xFF33354E),
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          const Text(
+            'Educational institution',
+            style: TextStyle(
+              color: Color(0xFF33354E),
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(height: 6),
+          TextField(
+            controller: _institutionController,
+            decoration: _decoration(),
+            onChanged: (value) {
+              widget.onChanged(
+                widget.item.copyWith(educationalInstitution: value),
+              );
+            },
+          ),
+          const SizedBox(height: 10),
+          const Text(
+            'Diploma number',
+            style: TextStyle(
+              color: Color(0xFF33354E),
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(height: 6),
+          TextField(
+            controller: _diplomaController,
+            decoration: _decoration(),
+            keyboardType: TextInputType.number,
+            onChanged: (value) {
+              final digits = value.trim();
+              final parsed = digits.isEmpty ? null : int.tryParse(digits);
+              widget.onChanged(widget.item.copyWith(diplomaNumber: parsed));
+            },
+          ),
+        ],
       ),
     );
   }

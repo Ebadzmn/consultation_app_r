@@ -77,8 +77,12 @@ class ExpertsRemoteDataSourceImpl implements ExpertsRemoteDataSource {
     6: 'PR и маркетинг',
   };
 
+  String _cleanUrlString(String raw) {
+    return raw.replaceAll('`', '').trim();
+  }
+
   String _resolveMediaUrl(String? raw, String fallback) {
-    final s = raw?.trim() ?? '';
+    final s = _cleanUrlString(raw ?? '');
     if (s.isEmpty) {
       return fallback;
     }
@@ -147,8 +151,12 @@ class ExpertsRemoteDataSourceImpl implements ExpertsRemoteDataSource {
 
     final experience = (data['experience'] ?? '').toString();
     final age = (data['age'] as num?)?.toInt();
-    final linkedinUrl = (data['linkedin_url'] ?? '').toString();
-    final hhUrl = (data['hh_url'] ?? '').toString();
+    final linkedinUrl = _cleanUrlString(
+      (data['linkedin_link'] ?? data['linkedin_url'] ?? '').toString(),
+    );
+    final hhUrl = _cleanUrlString(
+      (data['hh_link'] ?? data['hh_url'] ?? '').toString(),
+    );
 
     String education = '';
     final educationList = data['education'];
@@ -160,6 +168,42 @@ class ExpertsRemoteDataSourceImpl implements ExpertsRemoteDataSource {
             .trim();
         final type = (item['education_type'] ?? '').toString().trim();
         education = institution.isNotEmpty ? institution : type;
+      }
+    }
+
+    final educationItems = <ExpertEducation>[];
+    if (educationList is List) {
+      for (final raw in educationList.whereType<Map<String, dynamic>>()) {
+        final rawId = raw['id'];
+        int? id;
+        if (rawId is num) {
+          id = rawId.toInt();
+        } else if (rawId is String) {
+          id = int.tryParse(rawId);
+        }
+
+        final educationType = (raw['education_type'] ?? '').toString().trim();
+        final specializedEducation = raw['specialized_education'] == true;
+        final educationalInstitution =
+            (raw['educational_institution'] ?? '').toString().trim();
+
+        final rawDiploma = raw['diploma_number'];
+        int? diplomaNumber;
+        if (rawDiploma is num) {
+          diplomaNumber = rawDiploma.toInt();
+        } else if (rawDiploma is String) {
+          diplomaNumber = int.tryParse(rawDiploma);
+        }
+
+        educationItems.add(
+          ExpertEducation(
+            id: id,
+            educationType: educationType,
+            specializedEducation: specializedEducation,
+            educationalInstitution: educationalInstitution,
+            diplomaNumber: diplomaNumber,
+          ),
+        );
       }
     }
 
@@ -181,7 +225,7 @@ class ExpertsRemoteDataSourceImpl implements ExpertsRemoteDataSource {
               .toList();
     }
 
-    final avatarUrlRaw = (data['avatar_url'] as String?)?.trim();
+    final avatarUrlRaw = _cleanUrlString((data['avatar_url'] ?? '').toString());
     final imageUrl = _resolveMediaUrl(
       avatarUrlRaw,
       'https://i.pravatar.cc/300?u=$id',
@@ -199,6 +243,7 @@ class ExpertsRemoteDataSourceImpl implements ExpertsRemoteDataSource {
       reviewsCount: reviewsCount,
       answersCount: (data['answers_cnt'] as num?)?.toInt() ?? 0,
       education: education,
+      educationItems: educationItems,
       experience: experience,
       linkedinUrl: linkedinUrl,
       hhUrl: hhUrl,
@@ -222,7 +267,7 @@ class ExpertsRemoteDataSourceImpl implements ExpertsRemoteDataSource {
 
     final email = (data['email'] ?? '').toString().trim();
 
-    final avatarUrlRaw = (data['avatar_url'] as String?)?.trim();
+    final avatarUrlRaw = _cleanUrlString((data['avatar_url'] ?? '').toString());
     final imageUrl = _resolveMediaUrl(
       avatarUrlRaw,
       'https://i.pravatar.cc/300?u=$id',
@@ -240,6 +285,7 @@ class ExpertsRemoteDataSourceImpl implements ExpertsRemoteDataSource {
       reviewsCount: 0,
       answersCount: 0,
       education: '',
+      educationItems: const [],
       experience: '',
       description: '',
       cost: '—',

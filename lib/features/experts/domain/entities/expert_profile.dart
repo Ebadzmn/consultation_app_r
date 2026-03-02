@@ -1,5 +1,38 @@
 import 'project.dart';
 
+class ExpertEducation {
+  final int? id;
+  final String educationType;
+  final bool specializedEducation;
+  final String educationalInstitution;
+  final int? diplomaNumber;
+
+  const ExpertEducation({
+    this.id,
+    required this.educationType,
+    required this.specializedEducation,
+    required this.educationalInstitution,
+    this.diplomaNumber,
+  });
+
+  ExpertEducation copyWith({
+    int? id,
+    String? educationType,
+    bool? specializedEducation,
+    String? educationalInstitution,
+    int? diplomaNumber,
+  }) {
+    return ExpertEducation(
+      id: id ?? this.id,
+      educationType: educationType ?? this.educationType,
+      specializedEducation: specializedEducation ?? this.specializedEducation,
+      educationalInstitution:
+          educationalInstitution ?? this.educationalInstitution,
+      diplomaNumber: diplomaNumber ?? this.diplomaNumber,
+    );
+  }
+}
+
 class ExpertProfile {
   final String id;
   final String name;
@@ -12,6 +45,7 @@ class ExpertProfile {
   final int reviewsCount;
   final int answersCount;
   final String education;
+  final List<ExpertEducation> educationItems;
   final String experience;
   final String? linkedinUrl;
   final String? hhUrl;
@@ -37,6 +71,7 @@ class ExpertProfile {
     required this.reviewsCount,
     required this.answersCount,
     required this.education,
+    this.educationItems = const [],
     required this.experience,
     this.linkedinUrl,
     this.hhUrl,
@@ -62,6 +97,7 @@ class ExpertProfile {
     int? reviewsCount,
     int? answersCount,
     String? education,
+    List<ExpertEducation>? educationItems,
     String? experience,
     String? linkedinUrl,
     String? hhUrl,
@@ -86,6 +122,7 @@ class ExpertProfile {
       reviewsCount: reviewsCount ?? this.reviewsCount,
       answersCount: answersCount ?? this.answersCount,
       education: education ?? this.education,
+      educationItems: educationItems ?? this.educationItems,
       experience: experience ?? this.experience,
       linkedinUrl: linkedinUrl ?? this.linkedinUrl,
       hhUrl: hhUrl ?? this.hhUrl,
