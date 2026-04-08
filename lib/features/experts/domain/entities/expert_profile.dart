@@ -1,4 +1,5 @@
 import 'project.dart';
+import 'expert_article.dart';
 
 class ExpertEducation {
   final int? id;
@@ -58,6 +59,7 @@ class ExpertProfile {
   final int questionsCount;
   final int projectsCount;
   final List<Project> projects;
+  final List<ExpertArticle> articles;
 
   const ExpertProfile({
     required this.id,
@@ -83,6 +85,7 @@ class ExpertProfile {
     required this.questionsCount,
     required this.projectsCount,
     this.projects = const [],
+    this.articles = const [],
   });
 
   ExpertProfile copyWith({
@@ -109,6 +112,7 @@ class ExpertProfile {
     int? questionsCount,
     int? projectsCount,
     List<Project>? projects,
+    List<ExpertArticle>? articles,
   }) {
     return ExpertProfile(
       id: id ?? this.id,
@@ -134,6 +138,7 @@ class ExpertProfile {
       questionsCount: questionsCount ?? this.questionsCount,
       projectsCount: projectsCount ?? this.projectsCount,
       projects: projects ?? this.projects,
+      articles: articles ?? this.articles,
     );
   }
 }

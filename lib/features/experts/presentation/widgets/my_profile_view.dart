@@ -2,6 +2,7 @@ import 'package:consultant_app/core/config/app_routes.dart';
 import 'package:consultant_app/features/auth/domain/entities/category_entity.dart';
 import 'package:consultant_app/features/auth/domain/repositories/auth_repository.dart';
 import 'package:consultant_app/features/experts/domain/entities/expert_profile.dart';
+import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:consultant_app/injection_container.dart' as di;
@@ -152,11 +153,11 @@ class MyProfileView extends StatelessWidget {
                           physics: const NeverScrollableScrollPhysics(),
                           gridDelegate:
                               const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 2,
-                            mainAxisSpacing: 8,
-                            crossAxisSpacing: 10,
-                            childAspectRatio: 1.1,
-                          ),
+                                crossAxisCount: 2,
+                                mainAxisSpacing: 8,
+                                crossAxisSpacing: 10,
+                                childAspectRatio: 1.1,
+                              ),
                           itemCount: expert.projects.length,
                           itemBuilder: (context, index) {
                             final project = expert.projects[index];
@@ -176,6 +177,69 @@ class MyProfileView extends StatelessWidget {
                         ),
                       ),
                     ],
+                  );
+                }
+
+                if (isExpert && safeIndex == 1) {
+                  return ListView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: expert.articles.length,
+                    itemBuilder: (context, index) {
+                      final article = expert.articles[index];
+                      final createdAt = article.createdAt;
+                      final publishedAt = createdAt != null
+                          ? DateFormat('dd.MM.yyyy HH:mm').format(createdAt)
+                          : 'Unknown date';
+
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 10,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              article.title,
+                              style: const TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFF33354E),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              article.description,
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: Colors.grey[700],
+                                height: 1.4,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.calendar_today,
+                                  size: 16,
+                                  color: Colors.grey[400],
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  publishedAt,
+                                  style: TextStyle(
+                                    color: Colors.grey[500],
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const Divider(height: 32),
+                          ],
+                        ),
+                      );
+                    },
                   );
                 }
 
@@ -291,10 +355,7 @@ class MyProfileView extends StatelessWidget {
                               if (expert.experience.trim().isNotEmpty) ...[
                                 if (expert.education.trim().isNotEmpty)
                                   const SizedBox(height: 16),
-                                _buildInfoRow(
-                                  'Experience',
-                                  expert.experience,
-                                ),
+                                _buildInfoRow('Experience', expert.experience),
                               ],
                               if (expert.description.trim().isNotEmpty) ...[
                                 const SizedBox(height: 16),
@@ -411,19 +472,16 @@ class _ExpertHeaderDelegate extends SliverPersistentHeaderDelegate {
 
   static Future<Map<int, CategoryEntity>> _loadCategoriesById() async {
     final result = await di.sl<AuthRepository>().getCategories(
-          page: 1,
-          pageSize: 200,
-        );
-    return result.fold(
-      (_) => <int, CategoryEntity>{},
-      (categories) {
-        final map = <int, CategoryEntity>{};
-        for (final c in categories) {
-          map[c.id] = c;
-        }
-        return map;
-      },
+      page: 1,
+      pageSize: 200,
     );
+    return result.fold((_) => <int, CategoryEntity>{}, (categories) {
+      final map = <int, CategoryEntity>{};
+      for (final c in categories) {
+        map[c.id] = c;
+      }
+      return map;
+    });
   }
 
   List<Widget> _buildAreaTagWidgets(Map<int, CategoryEntity> categoriesById) {
@@ -447,12 +505,12 @@ class _ExpertHeaderDelegate extends SliverPersistentHeaderDelegate {
       final moreCount = categoryIds.length - 2;
       return [
         ...visible.asMap().entries.map(
-              (entry) => _buildCategoryTag(
-                entry.value,
-                categoriesById: categoriesById,
-                index: entry.key,
-              ),
-            ),
+          (entry) => _buildCategoryTag(
+            entry.value,
+            categoriesById: categoriesById,
+            index: entry.key,
+          ),
+        ),
         _buildMoreTag('$moreCount+'),
       ];
     }
@@ -460,9 +518,7 @@ class _ExpertHeaderDelegate extends SliverPersistentHeaderDelegate {
     final entries = expert.areas.asMap().entries.toList();
     if (entries.length <= 2) {
       return entries
-          .map(
-            (entry) => _buildLegacyTag(entry.value, index: entry.key),
-          )
+          .map((entry) => _buildLegacyTag(entry.value, index: entry.key))
           .toList();
     }
 
@@ -671,8 +727,8 @@ class _ExpertHeaderDelegate extends SliverPersistentHeaderDelegate {
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 20),
                         child: FutureBuilder<Map<int, CategoryEntity>>(
-                          future:
-                              _categoriesByIdFuture ??= _loadCategoriesById(),
+                          future: _categoriesByIdFuture ??=
+                              _loadCategoriesById(),
                           builder: (context, snapshot) {
                             final categoriesById = snapshot.data ?? const {};
                             return Wrap(

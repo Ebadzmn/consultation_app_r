@@ -2,6 +2,7 @@ import 'package:dartz/dartz.dart';
 import '../../../../core/error/failures.dart';
 import '../../domain/entities/expert_entity.dart';
 import '../../domain/entities/expert_profile.dart';
+import '../../domain/entities/expert_article.dart';
 import '../../domain/entities/project.dart';
 import '../../domain/repositories/experts_repository.dart';
 import '../data_sources/experts_remote_data_source.dart';
@@ -46,6 +47,18 @@ class ExpertsRepositoryImpl implements ExpertsRepository {
       return Right(profile);
     } catch (e) {
       return const Left(ServerFailure('Failed to load expert profile'));
+    }
+  }
+
+  @override
+  Future<Either<Failure, ExpertArticlesResult>> getExpertArticles(
+    String expertId,
+  ) async {
+    try {
+      final articles = await remoteDataSource.getExpertArticles(expertId);
+      return Right(articles);
+    } catch (e) {
+      return const Left(ServerFailure('Failed to load expert articles'));
     }
   }
 
@@ -149,9 +162,7 @@ class ExpertsRepositoryImpl implements ExpertsRepository {
       );
       return Right(result);
     } catch (e) {
-      return const Left(
-        ServerFailure('Failed to load client appointments'),
-      );
+      return const Left(ServerFailure('Failed to load client appointments'));
     }
   }
 
@@ -167,9 +178,7 @@ class ExpertsRepositoryImpl implements ExpertsRepository {
       );
       return Right(result);
     } catch (e) {
-      return const Left(
-        ServerFailure('Failed to load expert appointments'),
-      );
+      return const Left(ServerFailure('Failed to load expert appointments'));
     }
   }
 
@@ -181,9 +190,7 @@ class ExpertsRepositoryImpl implements ExpertsRepository {
       await remoteDataSource.updateSchedule(schedule: schedule);
       return const Right(null);
     } catch (e) {
-      return const Left(
-        ServerFailure('Failed to update schedule'),
-      );
+      return const Left(ServerFailure('Failed to update schedule'));
     }
   }
 
@@ -193,9 +200,7 @@ class ExpertsRepositoryImpl implements ExpertsRepository {
       final result = await remoteDataSource.getScheduleTimezone();
       return Right(result);
     } catch (e) {
-      return const Left(
-        ServerFailure('Failed to load schedule timezone'),
-      );
+      return const Left(ServerFailure('Failed to load schedule timezone'));
     }
   }
 
@@ -205,9 +210,7 @@ class ExpertsRepositoryImpl implements ExpertsRepository {
       final result = await remoteDataSource.getSchedule();
       return Right(result);
     } catch (e) {
-      return const Left(
-        ServerFailure('Failed to load schedule'),
-      );
+      return const Left(ServerFailure('Failed to load schedule'));
     }
   }
 
@@ -223,9 +226,7 @@ class ExpertsRepositoryImpl implements ExpertsRepository {
       );
       return Right(result);
     } catch (e) {
-      return const Left(
-        ServerFailure('Failed to load extra schedule list'),
-      );
+      return const Left(ServerFailure('Failed to load extra schedule list'));
     }
   }
 
@@ -234,12 +235,12 @@ class ExpertsRepositoryImpl implements ExpertsRepository {
     required Map<String, dynamic> payload,
   }) async {
     try {
-      final result = await remoteDataSource.createScheduleExtra(payload: payload);
+      final result = await remoteDataSource.createScheduleExtra(
+        payload: payload,
+      );
       return Right(result);
     } catch (e) {
-      return const Left(
-        ServerFailure('Failed to create extra schedule'),
-      );
+      return const Left(ServerFailure('Failed to create extra schedule'));
     }
   }
 

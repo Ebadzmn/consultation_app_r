@@ -18,6 +18,8 @@ class ApiClient {
 
   // Experts
   static const String getExperts = '/experts';
+  static String expertArticles(String expertId) =>
+      '/experts/$expertId/articles';
 
   // Consultations
   static const String clientAppointments = '/appointment/client/';

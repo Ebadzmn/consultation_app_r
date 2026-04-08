@@ -7,6 +7,7 @@ import '../models/expert_appointment_model.dart';
 import '../../domain/entities/available_work_dates_entity.dart';
 import '../../domain/entities/expert_profile.dart';
 import '../../domain/entities/expert_consultations_overview.dart';
+import '../../domain/entities/expert_article.dart';
 import '../../domain/entities/project.dart';
 
 abstract class ExpertsRemoteDataSource {
@@ -19,6 +20,7 @@ abstract class ExpertsRemoteDataSource {
     String? search,
   });
   Future<ExpertProfile> getExpertProfile(String expertId);
+  Future<ExpertArticlesResult> getExpertArticles(String expertId);
   Future<ExpertProfile> getCurrentUserProfile();
   Future<AvailableWorkDatesEntity> getAvailableWorkDates(String expertId);
   Future<List<String>> getAvailableTimeSlots(
@@ -106,6 +108,28 @@ class ExpertsRemoteDataSourceImpl implements ExpertsRemoteDataSource {
   }
 
   @override
+  Future<ExpertArticlesResult> getExpertArticles(String expertId) async {
+    final response = await _dioClient.get(ApiClient.expertArticles(expertId));
+    final data = response.data;
+
+    final root = data is Map<String, dynamic> ? data : <String, dynamic>{};
+    final rawResults = root['results'];
+
+    final articles = rawResults is List
+        ? rawResults
+              .whereType<Map<String, dynamic>>()
+              .map(_mapExpertArticleFromJson)
+              .toList()
+        : const <ExpertArticle>[];
+
+    final countFromApi = (root['count'] as num?)?.toInt();
+    return ExpertArticlesResult(
+      count: countFromApi ?? articles.length,
+      articles: articles,
+    );
+  }
+
+  @override
   Future<ExpertProfile> getCurrentUserProfile() async {
     final response = await _dioClient.get(ApiClient.profile);
 
@@ -184,8 +208,9 @@ class ExpertsRemoteDataSourceImpl implements ExpertsRemoteDataSource {
 
         final educationType = (raw['education_type'] ?? '').toString().trim();
         final specializedEducation = raw['specialized_education'] == true;
-        final educationalInstitution =
-            (raw['educational_institution'] ?? '').toString().trim();
+        final educationalInstitution = (raw['educational_institution'] ?? '')
+            .toString()
+            .trim();
 
         final rawDiploma = raw['diploma_number'];
         int? diplomaNumber;
@@ -211,18 +236,16 @@ class ExpertsRemoteDataSourceImpl implements ExpertsRemoteDataSource {
     List<String> areas = [];
     List<int> categoryIds = [];
     if (categories is List) {
-      categoryIds =
-          categories
-              .map((e) => e is int ? e : int.tryParse(e.toString()))
-              .whereType<int>()
-              .toList();
-      areas =
-          categoryIds
-              .map(
-                (categoryId) =>
-                    _categoryNamesById[categoryId] ?? 'Категория $categoryId',
-              )
-              .toList();
+      categoryIds = categories
+          .map((e) => e is int ? e : int.tryParse(e.toString()))
+          .whereType<int>()
+          .toList();
+      areas = categoryIds
+          .map(
+            (categoryId) =>
+                _categoryNamesById[categoryId] ?? 'Категория $categoryId',
+          )
+          .toList();
     }
 
     final avatarUrlRaw = _cleanUrlString((data['avatar_url'] ?? '').toString());
@@ -255,6 +278,7 @@ class ExpertsRemoteDataSourceImpl implements ExpertsRemoteDataSource {
       questionsCount: questionsCount,
       projectsCount: projectsCount,
       projects: const [],
+      articles: const [],
     );
   }
 
@@ -294,6 +318,28 @@ class ExpertsRemoteDataSourceImpl implements ExpertsRemoteDataSource {
       questionsCount: 0,
       projectsCount: 0,
       projects: const [],
+      articles: const [],
+    );
+  }
+
+  ExpertArticle _mapExpertArticleFromJson(Map<String, dynamic> json) {
+    final rawId = json['id'];
+    int id = 0;
+    if (rawId is num) {
+      id = rawId.toInt();
+    } else if (rawId is String) {
+      id = int.tryParse(rawId) ?? 0;
+    }
+
+    final createdAtRaw = json['time_create']?.toString();
+    final updatedAtRaw = json['time_update']?.toString();
+
+    return ExpertArticle(
+      id: id,
+      title: (json['title'] ?? '').toString().trim(),
+      description: (json['description'] ?? '').toString().trim(),
+      createdAt: createdAtRaw != null ? DateTime.tryParse(createdAtRaw) : null,
+      updatedAt: updatedAtRaw != null ? DateTime.tryParse(updatedAtRaw) : null,
     );
   }
 
@@ -506,7 +552,7 @@ class ExpertsRemoteDataSourceImpl implements ExpertsRemoteDataSource {
     if (sortBy != null && sortBy.trim().isNotEmpty) {
       query['sort_by'] = sortBy.trim();
     }
-     if (search != null && search.trim().isNotEmpty) {
+    if (search != null && search.trim().isNotEmpty) {
       query['search'] = search.trim();
     }
     final response = await _dioClient.get(
@@ -738,13 +784,19 @@ class ExpertsRemoteDataSourceImpl implements ExpertsRemoteDataSource {
           '${dt.second.toString().padLeft(2, '0')}';
     }
 
-    final normalized = DateTime(periodStart.year, periodStart.month, periodStart.day);
+    final normalized = DateTime(
+      periodStart.year,
+      periodStart.month,
+      periodStart.day,
+    );
 
     final response = await _dioClient.get(
       ApiClient.scheduleExtraList,
       queryParameters: {
         'view': view,
-        'period_start': format(DateTime(normalized.year, normalized.month, normalized.day, 0, 0, 0)),
+        'period_start': format(
+          DateTime(normalized.year, normalized.month, normalized.day, 0, 0, 0),
+        ),
       },
     );
 
@@ -765,7 +817,10 @@ class ExpertsRemoteDataSourceImpl implements ExpertsRemoteDataSource {
   Future<Map<String, dynamic>> createScheduleExtra({
     required Map<String, dynamic> payload,
   }) async {
-    final response = await _dioClient.post(ApiClient.scheduleExtra, data: payload);
+    final response = await _dioClient.post(
+      ApiClient.scheduleExtra,
+      data: payload,
+    );
     final data = response.data;
     if (data is Map<String, dynamic>) {
       return data;

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
 
 import '../../domain/entities/expert_profile.dart';
 import 'package:consultant_app/injection_container.dart' as di;
@@ -138,11 +139,11 @@ class ExpertProfileView extends StatelessWidget {
                           physics: const NeverScrollableScrollPhysics(),
                           gridDelegate:
                               const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 2,
-                            mainAxisSpacing: 8,
-                            crossAxisSpacing: 10,
-                            childAspectRatio: 1.1,
-                          ),
+                                crossAxisCount: 2,
+                                mainAxisSpacing: 8,
+                                crossAxisSpacing: 10,
+                                childAspectRatio: 1.1,
+                              ),
                           itemCount: expert.projects.length,
                           itemBuilder: (context, index) {
                             final project = expert.projects[index];
@@ -162,6 +163,69 @@ class ExpertProfileView extends StatelessWidget {
                         ),
                       ),
                     ],
+                  );
+                }
+
+                if (selectedIndex == 1) {
+                  return ListView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: expert.articles.length,
+                    itemBuilder: (context, index) {
+                      final article = expert.articles[index];
+                      final createdAt = article.createdAt;
+                      final publishedAt = createdAt != null
+                          ? DateFormat('dd.MM.yyyy HH:mm').format(createdAt)
+                          : 'Unknown date';
+
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 10,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              article.title,
+                              style: const TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFF33354E),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              article.description,
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: Colors.grey[700],
+                                height: 1.4,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.calendar_today,
+                                  size: 16,
+                                  color: Colors.grey[400],
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  publishedAt,
+                                  style: TextStyle(
+                                    color: Colors.grey[500],
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const Divider(height: 32),
+                          ],
+                        ),
+                      );
+                    },
                   );
                 }
 
@@ -402,19 +466,16 @@ class _ExpertHeaderDelegate extends SliverPersistentHeaderDelegate {
 
   static Future<Map<int, CategoryEntity>> _loadCategoriesById() async {
     final result = await di.sl<AuthRepository>().getCategories(
-          page: 1,
-          pageSize: 200,
-        );
-    return result.fold(
-      (_) => <int, CategoryEntity>{},
-      (categories) {
-        final map = <int, CategoryEntity>{};
-        for (final c in categories) {
-          map[c.id] = c;
-        }
-        return map;
-      },
+      page: 1,
+      pageSize: 200,
     );
+    return result.fold((_) => <int, CategoryEntity>{}, (categories) {
+      final map = <int, CategoryEntity>{};
+      for (final c in categories) {
+        map[c.id] = c;
+      }
+      return map;
+    });
   }
 
   @override
@@ -510,8 +571,7 @@ class _ExpertHeaderDelegate extends SliverPersistentHeaderDelegate {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 20),
                     child: FutureBuilder<Map<int, CategoryEntity>>(
-                      future:
-                          _categoriesByIdFuture ??= _loadCategoriesById(),
+                      future: _categoriesByIdFuture ??= _loadCategoriesById(),
                       builder: (context, snapshot) {
                         final categoriesById = snapshot.data ?? const {};
                         return Wrap(
@@ -610,10 +670,11 @@ class _ExpertHeaderDelegate extends SliverPersistentHeaderDelegate {
                           SingleChildScrollView(
                             scrollDirection: Axis.horizontal,
                             child: FutureBuilder<Map<int, CategoryEntity>>(
-                              future:
-                                  _categoriesByIdFuture ??= _loadCategoriesById(),
+                              future: _categoriesByIdFuture ??=
+                                  _loadCategoriesById(),
                               builder: (context, snapshot) {
-                                final categoriesById = snapshot.data ?? const {};
+                                final categoriesById =
+                                    snapshot.data ?? const {};
                                 return Row(
                                   children: _buildAreaTagWidgets(
                                     categoriesById,
@@ -646,8 +707,8 @@ class _ExpertHeaderDelegate extends SliverPersistentHeaderDelegate {
     final text = label.isNotEmpty
         ? label
         : (expert.areas.length > index
-            ? expert.areas[index]
-            : 'Category $categoryId');
+              ? expert.areas[index]
+              : 'Category $categoryId');
 
     final parsed = _tryParseHexColor(category?.color);
     if (parsed == null) {
@@ -719,10 +780,8 @@ class _ExpertHeaderDelegate extends SliverPersistentHeaderDelegate {
       }
       return widgets
           .map(
-            (w) => Padding(
-              padding: const EdgeInsets.only(right: 6.0),
-              child: w,
-            ),
+            (w) =>
+                Padding(padding: const EdgeInsets.only(right: 6.0), child: w),
           )
           .toList();
     }
@@ -747,18 +806,16 @@ class _ExpertHeaderDelegate extends SliverPersistentHeaderDelegate {
 
       final visible = categoryIds.take(2).toList();
       final moreCount = categoryIds.length - 2;
-      return wrapIfNeeded(
-        [
-          ...visible.asMap().entries.map(
-                (entry) => _buildCategoryTag(
-                  entry.value,
-                  categoriesById: categoriesById,
-                  index: entry.key,
-                ),
-              ),
-          _buildTag('$moreCount+', isMore: true),
-        ],
-      );
+      return wrapIfNeeded([
+        ...visible.asMap().entries.map(
+          (entry) => _buildCategoryTag(
+            entry.value,
+            categoriesById: categoriesById,
+            index: entry.key,
+          ),
+        ),
+        _buildTag('$moreCount+', isMore: true),
+      ]);
     }
 
     final entries = expert.areas.asMap().entries.toList();
@@ -772,14 +829,12 @@ class _ExpertHeaderDelegate extends SliverPersistentHeaderDelegate {
 
     final visibleEntries = entries.take(2).toList();
     final moreCount = entries.length - 2;
-    return wrapIfNeeded(
-      [
-        ...visibleEntries.map(
-          (entry) => _buildTag(entry.value, index: entry.key),
-        ),
-        _buildTag('$moreCount+', isMore: true),
-      ],
-    );
+    return wrapIfNeeded([
+      ...visibleEntries.map(
+        (entry) => _buildTag(entry.value, index: entry.key),
+      ),
+      _buildTag('$moreCount+', isMore: true),
+    ]);
   }
 
   Widget _buildTag(String text, {bool isMore = false, int index = 0}) {

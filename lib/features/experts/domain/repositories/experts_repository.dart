@@ -4,6 +4,7 @@ import '../entities/expert_entity.dart';
 import '../entities/available_work_dates_entity.dart';
 import '../entities/expert_profile.dart';
 import '../entities/expert_consultations_overview.dart';
+import '../entities/expert_article.dart';
 import '../entities/project.dart';
 import '../../presentation/models/consultation_appointment.dart';
 
@@ -17,6 +18,9 @@ abstract class ExpertsRepository {
     String? search,
   });
   Future<Either<Failure, ExpertProfile>> getExpertProfile(String expertId);
+  Future<Either<Failure, ExpertArticlesResult>> getExpertArticles(
+    String expertId,
+  );
   Future<Either<Failure, ExpertProfile>> getCurrentUserProfile();
   Future<Either<Failure, AvailableWorkDatesEntity>> getAvailableWorkDates(
     String expertId,
